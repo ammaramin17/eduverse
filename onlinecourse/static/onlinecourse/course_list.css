@@ -1,0 +1,58 @@
+.show,.join {
+    display: inline-block;
+}
+.imageSlide{
+    opacity: 1;
+}
+.carousel-caption {
+    height: 96%;
+}
+#captionInside1{
+    background-color: rgba(142, 142, 142, 0.7);
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+#captionInside2 {
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+#captionInside3 {
+    background-color: rgba(0, 0, 0, 0.7);
+    padding:40px 80px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+body {
+    background-image: url('backg.png');
+    color: white;
+}
+.allcards{
+    background-color: rgba(0, 0, 0, 0.4); 
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: white;
+    padding: 10px;
+    transition: 1s;
+}
+.allcards:hover {
+    background-color: rgba(68, 68, 68, 0.8);
+    padding: 10px;
+}
+#navBar { 
+    background-color: rgba(0, 0, 0,0.6);
+}
+footer {
+    background-color: rgba(0, 0, 0, 0.8);
+}
+#addcourseForm {
+    background-color: rgba(0, 0, 0, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: white;
+    border-radius: 10px;
+    padding: 10px;
+}
+.linkbuttons {
+    color: rgba(255, 255, 255, 0.6);
+}

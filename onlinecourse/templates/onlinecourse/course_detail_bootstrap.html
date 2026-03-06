@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'onlinecourse/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'onlinecourse/course_detail.css' %}">
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+
+<body>
+    <nav id="navBar" class="navbar navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'onlinecourse:index' %}">
+                <img src="{% static 'onlinecourse/logo.png' %}" alt="Eduverse logo" style="width:40px;"> 
+            </a>
+            <ul class="nav navbar-nav navbar-right">
+                {% if user.is_authenticated %}
+                <li>
+                    <a class="btn btn-basic linkbuttons" href="#">{{ user.first_name }} ({{ user.username }})</a>
+                    <a class="btn btn-basic linkbuttons" href="{% url 'onlinecourse:logout' %}">Sign Out</a>
+                </li>
+                {% else %}
+                <li>
+                    <form class="form-inline navbaritems" action="{% url 'onlinecourse:login' %}" method="post">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            <input type="text" class="form-control" placeholder="Username" name="username" >
+                            <input type="password" class="form-control" placeholder="Password" name="psw" >
+                            <button class="btn btn-primary" type="submit">Login</button>
+                            <a class="btn btn-success" href="{% url 'onlinecourse:registration' %}">Sign Up</a>
+                        </div>
+                    </form>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+            <h2 class="mt-3">{{ course.name }}</h2>
+            <div class="card-columns-vertical mt-3">
+                {% for lesson in course.lesson_set.all %}
+                    <div class="card mt-1 lessonCards">
+                        <div class="card-header"><h5>Lesson {{lesson.order}}: {{lesson.title}}</h5></div>
+                        <div class="card-body">{{lesson.content}}</div>
+                    </div>
+                {% endfor %}
+            </div>
+            {% if user.is_authenticated and user.learner %}
+                {% if course.question_set.all %}
+                    <button class="btn btn-primary" id="buttonExam" type="button"  data-bs-toggle="collapse" data-bs-target="#examForm">Show Exam</button>
+                {% endif %}
+                <div class="card-columns-vertical collapse" id="examForm">
+                <form action="{% url 'onlinecourse:submit' course.id %}" method="post">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        {% for question in course.question_set.all %}
+                        <div class="card mt-1 examCardsStudent">
+                            <h2 class="card-header">{{question.question_text}}</h2>
+                            {% csrf_token %}
+                            {% for item in question.choice_set.all %}
+                            <div class="card-body">
+                                <div class="form-check">
+                                    <input class="form-check-input" id="choice{{item.id}}" type="checkbox" name="choice{{item.id}}" value="{{item.id}}" >
+                                    <label class="form-check-label" for="choice{{item.id}}">{{item.content}}</label>    
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                        <button class="btn btn-success" id="submitExam" type="submit">Submit</button>
+                    </div>
+                </form>
+            </div>
+            
+            {% elif user.instructor and not course.lesson_set.all and user.instructor in course.instructors.all %}
+            <form action="{% url 'onlinecourse:add_lesson' course.id %}" method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <button class="btn btn-primary mt-3" type="button" id="addlessonbutton" onclick="addlesson()">Add Lesson</button>
+                    <div class="mt-3" id="lessonsDiv"></div>
+                    
+                    <button class="btn btn-primary mt-3" type="submit" id="submitlessonsbutton">Submit Lessons</button>
+            </form>
+            {% elif user.instructor and not course.question_set.all and user.instructor in course.instructors.all %}
+            <form action="{% url 'onlinecourse:add_exam' course.id %}" method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <button class="btn btn-primary mt-3" type="button" id="addexambutton" onclick="addexam()">Add Exam</button>
+                    <div class="mt-3" id="examsDiv"></div>
+                    
+                    <button class="btn btn-primary mt-3" type="submit" id="submitexambutton">Submit Exam</button>
+            </form>
+            {% endif %}
+            {%if user.instructor and user.instructor in course.instructors.all and course.question_set.all%}
+            <h3 class="mt-3">Exam Questions</h3>
+            <div class="card-columns-vertical mt-3">
+            {% for question in course.question_set.all %}
+                <div class="card mt-1 examCardsStudent">
+                    <h2 class="card-header">{{question.question_text}}</h2>
+                    {% for choice in question.choice_set.all %}
+                        <div class="card-body">
+                            {% if choice.is_correct%}
+                            <p class="card-text text-success">Correct answer: {{ choice.content }}</p>
+                            {% else %}
+                            <p class="card-text text-danger">Wrong answer: {{ choice.content }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor%}
+            </div>
+            <h3 class="mt-3">Submissions</h3>
+            <table class="my-3" id="submissionsTable">
+                <thead>
+                    <tr>
+                        <th>Learner</th>
+                        <!-- <th>Date Enrolled</th> -->
+                        <th>Maximum Score</th>
+                    </tr>
+                <tbody>
+                {% for enrollment in course.enrollment_set.all %}
+                    <tr>    
+                        <td>{{ enrollment.learner.user.username }}</td>
+                        <!-- <td>{{enrollment.date_enrolled}}</td> -->
+                        <td>{{ enrollment.max_score }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            </table>
+            {% endif %}
+
+            
+    </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+<script src="{%static 'onlinecourse/js/bootstrap.bundle.min.js'%}" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+
+<script>
+    const examForm = document.getElementById('examForm');
+    const buttonExam = document.getElementById('buttonExam');
+
+    examForm.addEventListener('show.bs.collapse', function () {
+        buttonExam.textContent = "Hide Exam";
+    });
+
+    examForm.addEventListener('hide.bs.collapse', function () {
+        buttonExam.textContent = "Show Exam";
+    });
+</script>
+<script>
+    let lessonCount = 0;
+    addlesson1=document.getElementById('addlessonbutton');
+    function addlesson() {
+        lessonCount++;
+        const container = document.getElementById('lessonsDiv');
+        container.style.display = "block";
+        const lessonsDiv = document.createElement('div');
+        lessonsDiv.innerHTML=`
+        <h2 class="mt-3">Lesson ${lessonCount}</h2>
+        <label class="mt-3" for="title"><b>Title</b></label>
+        <input type="text" class="form-control" placeholder="Enter Lesson Title: " name="title${lessonCount}" required> <!--Style input with .form-control class -->    
+        <label class="mt-3" for="content"><b>Content</b></label>
+        <input type="text" class="form-control" placeholder="Enter Lesson Content: " name="content${lessonCount}" required>
+        <input type="hidden" name="lessonCount" value="${lessonCount}">
+        <button type="button" class="btn btn-secondary mt-3" id="addMoreLesson${lessonCount}" onclick="addlesson()">Add More Lessons</button>
+        `
+        container.appendChild(lessonsDiv);
+        if (lessonCount > 1) {
+            addmoreOld=document.getElementById(`addMoreLesson${lessonCount-1}`);
+            addmoreOld.style.display = "none";
+        }
+        addlesson1.style.display = "none";
+        submitLessons=document.getElementById('submitlessonsbutton');
+        submitLessons.style.display = "block";
+    }
+</script>
+<script>
+    let questionCount = 0;
+    addquestion1=document.getElementById('addexambutton');
+    function addexam() {
+        questionCount++;
+        const container = document.getElementById('examsDiv');
+        container.style.display = "block";
+        const examsDiv = document.createElement('div');
+        examsDiv.innerHTML=`
+        <h2 class="mt-3">Question ${questionCount}</h2>
+        <label class="mt-3" for="question"><b>Question</b></label>
+        <input type="text" class="form-control" placeholder="Enter Question: " name="question${questionCount}" required> <!--Style input with .form-control class -->    
+        <label class="mt-3" for="answer"><b>Choices</b></label><br>
+        <input type="text" class="form-control w-75 d-inline-block" placeholder="Enter Choice 1: " name="answer1question${questionCount}" required>
+        <div class="form-check d-inline-block">
+            <input type="checkbox" class="form-check-input" id="correct1" name="correct1question${questionCount}" value="True" checked>
+            <label class="form-check-label" for="correct1">Correct Answer</label>
+        </div>
+        <input type="text" class="mt-3 form-control w-75 d-inline-block" placeholder="Enter Choice 2: " name="answer2question${questionCount}" required>
+        <div class="form-check d-inline-block">
+            <input type="checkbox" class="form-check-input" id="correct2" name="correct2question${questionCount}" value= "True" checked>
+            <label class="form-check-label" for="correct2">Correct Answer</label>
+        </div>
+        <input type="text" class="mt-3 form-control w-75 d-inline-block" placeholder="Enter Choice 3 (Optional): " name="answer3question${questionCount}">
+        <div class="form-check d-inline-block">
+            <input type="checkbox" class="form-check-input" id="correct3" name="correct3question${questionCount}" value="True">
+            <label class="form-check-label" for="correct3">Correct Answer</label>
+        </div>
+        <input type="hidden" name="questionCount" value="${questionCount}">
+        <button type="button" class="btn btn-secondary mt-3 d-block" id="addMoreQuestions${questionCount}" onclick="addexam()">Add More Questions</button>
+        `
+        container.appendChild(examsDiv);
+        if (questionCount > 1) {
+            document.getElementById(`addMoreQuestions${questionCount-1}`).remove();
+        }
+        addquestion1.style.display = "none";
+        submitExam=document.getElementById('submitexambutton');
+        submitExam.style.display = "block";
+    }
+</script>
+</body>
+</html>

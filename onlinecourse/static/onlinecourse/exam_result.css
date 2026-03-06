@@ -1,0 +1,25 @@
+#navBar { 
+    background-color: rgba(0, 0, 0,0.6);
+}
+body {
+    background-image: url('backg.png');
+    color: white;
+}
+.successCard{
+    background-color: rgba(0, 250, 21, 0.4); 
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: white;
+}
+.examResultCard {
+    background-color: rgba(0, 0, 0, 0.4); 
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: white;
+}
+.failCard{
+    background-color: rgba(255, 0, 0, 0.4); 
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: white;
+}
+.linkbuttons {
+    color: rgba(255, 255, 255, 0.6);
+}
